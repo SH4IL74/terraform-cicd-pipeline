@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
 
 jobs:
   terraform:
@@ -23,12 +28,14 @@ jobs:
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.1
 
       - name: Start LocalStack (Token-Free Version)
         run: |
           # Pin to version 3.4.0 to completely bypass the new account requirement
           docker run -d -p 4566:4566 \
-            -e SERVICES=s3,dynamodb,ec2,iam,sts \
+            -e SERVICES=s3,sqs \
             -e DEFAULT_REGION=us-east-1 \
             --name localstack localstack/localstack:3.4.0
           
@@ -39,7 +46,10 @@ jobs:
           echo "LocalStack is ready!"
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -lockfile=readonly
+
+      - name: Check formatting
+        run: terraform fmt -check
 
       - name: Terraform Validate
         run: terraform validate
@@ -50,3 +60,9 @@ jobs:
       - name: Terraform Apply
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: terraform apply -auto-approve -input=false
+
+      - name: Test provisioned resources
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          python3 -m pip install boto3==1.43.126
+          python3 test_infra.py

@@ -5,13 +5,19 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat&logo=github-actions&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 
-An end-to-end Infrastructure as Code (IaC) CI/CD pipeline that automates AWS cloud infrastructure provisioning, linting, validation, and state locking using **Terraform**, **GitHub Actions**, and **LocalStack** for zero-cost local cloud emulation.
+An Infrastructure as Code (IaC) example that validates Terraform, provisions an S3 bucket and
+SQS queue in **LocalStack**, and checks those resources in GitHub Actions.
 
 ---
 
 ## 📐 Architecture & Pipeline Workflow
 
-This repository implements a GitOps workflow where infrastructure changes are automatically tested against LocalStack on pull requests and applied when merged into the `main` branch.
+This repository demonstrates validating and applying a small Terraform configuration against a
+LocalStack container. Pull requests run validation and planning; pushes to `main` apply only to
+LocalStack. The AWS provider endpoint is explicitly configured to keep these operations local.
+
+This is a learning example, not a production AWS deployment. Do not remove the LocalStack endpoint
+configuration or reuse the workflow against a real AWS account without a separate security review.
 
 ```text
 [ Developer Push / Pull Request ]
@@ -19,10 +25,9 @@ This repository implements a GitOps workflow where infrastructure changes are au
               ▼
 ┌──────────────────────────────────────────┐
 │        GitHub Actions CI Workflow        │
-│  1. Spin up LocalStack Docker Container  │
+│  1. Start pinned LocalStack container    │
 │  2. `terraform fmt -check`               │
-│  3. `terraform validate`                 │
-│  4. `tflocal plan` (Posts plan to PR)    │
+│  3. `terraform validate` and `plan`      │
 └────────────────────┬─────────────────────┘
                      │
              (Merge to main)
@@ -30,6 +35,6 @@ This repository implements a GitOps workflow where infrastructure changes are au
                      ▼
 ┌──────────────────────────────────────────┐
 │        GitHub Actions CD Workflow        │
-│  • `tflocal apply -auto-approve`         │
-│  • Emulate S3 Backend & DynamoDB Locking │
+│  • Apply only to the LocalStack endpoint │
+│  • Verify the S3 bucket and SQS queue    │
 └──────────────────────────────────────────┘
